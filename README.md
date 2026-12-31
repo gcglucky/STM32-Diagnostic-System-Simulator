@@ -1,3 +1,23 @@
+# STM32 · Télémétrie
+
+**Visualisation hors ligne / Offline viewer · v1.0.0**
+
+### Français
+
+Téléchargez [dashboard.html](dashboard.html) depuis GitHub avec **Download raw file**, puis ouvrez ce fichier dans votre navigateur. Cliquez sur **Exemple** pour réinitialiser la vue. Distance en cm par ordre de lecture. Exemple transcrit de logs.jpeg. CSV avec en-tête facultatif, index et distance séparés par une virgule. Aucune donnée ne quitte le navigateur. Limite de 5 Mo par fichier, décimales avec point. Aucun fichier importé n’est enregistré.
+
+### English
+
+Download [dashboard.html](dashboard.html) as a raw file, open it locally and select **English**. Distance in cm in sample order. The five archived readings average 31.81 cm. Load a CSV with an optional header, index and distance separated by a comma. The sketch does not yet read sensors in its loop. Select **Example** to reset. Files stay in memory on your device. Limit 5 MB per file. Use a decimal point.
+
+### Tests et contributions / Tests and contributions
+
+Node.js 22+ · `node --test test.cjs`. La version stable concerne la visualisation locale. Les essais matériels, la base distante et les dépendances externes ne sont pas certifiés. The stable release covers the local viewer only. For bug reports, include the browser version, expected result and a minimal synthetic example. Never attach credentials or private logs.
+
+[MIT](LICENSE) · [Périmètre des droits / Rights and exclusions](RIGHTS.md)
+
+---
+
 # Télémétrie sur STM32 · du capteur au journal SD
 
 Ce prototype de véhicule associe des mesures de proximité et d’environnement à une horloge temps réel. La [maquette](maquette.jpeg) et le [câblage](circuit.jpeg) documentent le montage physique. Le [programme publié](telemetry_datalogger.ino) en reconstitue une partie.
