@@ -1,39 +1,54 @@
-#  STM32 Automotive Telemetry & Datalogging System
+# Télémétrie sur STM32 · du capteur au journal SD
 
-![Badge C++](https://img.shields.io/badge/Language-C%2B%2B-blue.svg)
-![Badge STM32](https://img.shields.io/badge/Hardware-STM32_Nucleo-blue.svg)
-![Badge Embedded](https://img.shields.io/badge/Focus-Embedded_Systems-red.svg)
+Ce prototype de véhicule associe des mesures de proximité et d’environnement à une horloge temps réel. La [maquette](maquette.jpeg) et le [câblage](circuit.jpeg) documentent le montage physique. Le [programme publié](telemetry_datalogger.ino) en reconstitue une partie.
 
-##  Aperçu du Projet
-Ce projet est un prototype de système embarqué d'acquisition de données (Datalogger) conçu pour l'environnement automobile. Développé en C++ (Bare-metal / Framework Arduino) sur une carte **STM32 Nucleo**, il simule la collecte en temps réel des télémétries d'un véhicule et leur stockage sécurisé.
+![Carte et capteurs intégrés à la maquette](maquette.jpeg)
 
-Le système intègre la gestion de multiples bus de communication (I2C, SPI, UART) pour interagir avec un ensemble complet de capteurs environnementaux et de navigation.
+## Architecture du prototype
 
-##  Preuves de Concept (Hardware & Intégration)
+```mermaid
+flowchart LR
+  GPS[GPS] -->|UART| MCU[STM32]
+  RTC[DS3231] -->|I2C| MCU
+  HC[HC-SR04] -. Distance .-> MCU
+  DHT[DHT11 et LDR] -. Environnement .-> MCU
+  MCU -->|SPI| SD[Carte microSD]
+  MCU -. Alertes .-> B[LED et buzzer]
+```
 
-### 1. Intégration dans le prototype de véhicule
-*(Le système alimenté et embarqué dans le châssis)*
-![Maquette](maquette.jpeg)
+Les flèches décrivent le montage. Les pointillés repèrent les lectures et alertes encore à implémenter dans la boucle. Le port GPS est initialisé à 9 600 bauds, mais le code ne décode pas encore les positions.
 
-### 2. Architecture du circuit et câblage
-*(Carte STM32 H7 interfacée avec les modules d'acquisition)*
-![Circuit](circuit.jpeg)
+![Câblage du prototype sur plaque d’essai](circuit.jpeg)
 
-##  Stack Technique & Composants Matériels
-* **Microcontrôleur :** STM32 Nucleo (H7)
-* **Localisation (UART) :** Module GPS (TinyGPS++)
-* **Capteur de recul/distance :** Ultrason HC-SR04
-* **Capteurs environnementaux :** DHT11 (Température/Humidité) & LDR (Luminosité)
-* **Stockage (SPI) :** Module de carte MicroSD
-* **Horodatage (I2C) :** Module RTC DS3231
+## Cinq observations du prototype
 
-##  Fonctionnalités Principales
-1. **Acquisition Multi-Capteurs :** Lecture simultanée des données de positionnement (GPS), de proximité (Ultrason) et d'environnement.
-2. **Datalogging Sécurisé :** Écriture des événements sur carte SD avec un formatage précis.
-3. **Horodatage Précis (RTC) :** Chaque ligne de log est estampillée avec la date et l'heure exactes via le module DS3231 pour garantir la traçabilité des données.
-4. **Alertes Visuelles/Sonores :** Déclenchement de LEDs et d'un buzzer en fonction des seuils de capteurs (ex: alerte de proximité).
+Valeurs transcrites de la capture du 11 avril 2025. Il s’agit d’un relevé archivé, sans nouvel essai physique.
 
-##  Exemple de sortie (Serial Monitor & Fichier Log)
-Le système génère des journaux horodatés continus, vitaux pour l'analyse post-trajet ou le diagnostic (OBD) :
+| Heure | Distance (cm) | Écart depuis le relevé précédent |
+| --- | ---: | ---: |
+| 09:00:01 | 43,91 | — |
+| 09:00:03 | 39,82 | 2 s |
+| 09:00:05 | 31,13 | 2 s |
+| 09:00:08 | 21,40 | 3 s |
+| 09:00:10 | 22,79 | 2 s |
 
-![Logs série](logs.jpeg)
+Sur neuf secondes, la distance baisse de 22,51 cm jusqu’au quatrième relevé, puis remonte de 1,39 cm. La moyenne est de **31,81 cm**. Ces points ne permettent pas de déterminer la précision du capteur sans distance de référence.
+
+![Console série montrant les cinq mesures et les confirmations d’écriture](logs.jpeg)
+
+## Démonstration sans carte
+
+Comparer chaque ligne de la capture au tableau, puis recalculer les indicateurs avec Python 3.
+
+```python
+from statistics import mean
+cm = [43.91, 39.82, 31.13, 21.40, 22.79]
+print(round(mean(cm), 2), min(cm), max(cm))
+# 31.81 21.4 43.91
+```
+
+## État du programme
+
+À la révision 75565cf, le sketch Arduino C++ utilise Wire, SPI, SD, RTClib, DHT et TinyGPS++. La fonction `logEvenement` ouvre `datalog.txt` et écrit l’heure au format [HH:MM:SS], le type et le message. La date visible sur la console ne figure pas dans cette fonction.
+
+La boucle `loop()` attend deux secondes sans appeler le journal ni lire les capteurs. Pour reproduire la capture sur carte, il reste à intégrer ces lectures, à définir les seuils et à comparer le fichier SD à la console.
